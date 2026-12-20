@@ -2,7 +2,7 @@
 import * as assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -12,7 +12,8 @@ import { downloadedAntt, installAntt, libraryOf, RELEASE, type Release, writeTut
 import { root } from '../support/tokenize';
 
 function temporary(context: TestContext): string {
-  const folder = mkdtempSync(path.join(tmpdir(), 'pitviper-test-'));
+  // On macOS the folder for temporary files is behind a link, and libraryOf follows links.
+  const folder = realpathSync(mkdtempSync(path.join(tmpdir(), 'pitviper-test-')));
   context.after(() => rmSync(folder, { recursive: true, force: true }));
   return folder;
 }
