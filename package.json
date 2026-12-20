@@ -1,0 +1,263 @@
+{
+  "name": "pitviper",
+  "displayName": "Pitviper for Rattle & AnTT",
+  "description": "Unofficial support for the Rattle language and the AnTT proof assistant: highlighting, easy typing of symbols, a goals panel, contracts on hover, snippets and a client for `antt lsp`.",
+  "version": "0.1.0",
+  "publisher": "MahamSultana",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.91.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Snippets"
+  ],
+  "keywords": [
+    "rattle",
+    "antt",
+    "proof assistant",
+    "formal verification",
+    "type theory",
+    "unicode input"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "onLanguage:antt",
+    "onLanguage:rattle"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "Everything that goes by the text alone works. AnTT is started and set up only in a trusted workspace, since that runs programs.",
+      "restrictedConfigurations": [
+        "rattle.anttPath"
+      ]
+    },
+    "virtualWorkspaces": {
+      "supported": "limited",
+      "description": "Everything that goes by the text alone works. The AnTT language server needs files on disk."
+    }
+  },
+  "contributes": {
+    "languages": [
+      {
+        "id": "rattle",
+        "aliases": [
+          "Rattle",
+          "rattle"
+        ],
+        "extensions": [
+          ".rt"
+        ],
+        "configuration": "./language-configuration/rattle.json"
+      },
+      {
+        "id": "antt",
+        "aliases": [
+          "AnTT",
+          "antt"
+        ],
+        "extensions": [
+          ".antt"
+        ],
+        "configuration": "./language-configuration/antt.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "rattle",
+        "scopeName": "source.rattle",
+        "path": "./syntaxes/rattle.tmLanguage.json",
+        "embeddedLanguages": {
+          "meta.embedded.block.antt": "antt"
+        }
+      },
+      {
+        "language": "antt",
+        "scopeName": "source.antt",
+        "path": "./syntaxes/antt.tmLanguage.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "rattle",
+        "path": "./snippets/rattle.json"
+      },
+      {
+        "language": "antt",
+        "path": "./snippets/antt.json"
+      }
+    ],
+    "semanticTokenTypes": [
+      {
+        "id": "interval",
+        "superType": "variable",
+        "description": "A dimension, as `antt lsp` reports it."
+      },
+      {
+        "id": "cofibration",
+        "superType": "variable",
+        "description": "A cofibration, as `antt lsp` reports it."
+      },
+      {
+        "id": "hole",
+        "description": "A hole in an unfinished AnTT term, as `antt lsp` reports it."
+      }
+    ],
+    "semanticTokenScopes": [
+      {
+        "language": "antt",
+        "scopes": {
+          "interval": [
+            "variable.parameter.interval.antt"
+          ],
+          "cofibration": [
+            "variable.parameter.cofibration.antt"
+          ],
+          "hole": [
+            "invalid.unimplemented.hole.antt"
+          ]
+        }
+      }
+    ],
+    "configuration": {
+      "title": "Rattle",
+      "properties": {
+        "rattle.enableLsp": {
+          "type": "boolean",
+          "default": true,
+          "scope": "window",
+          "markdownDescription": "Start AnTT's language server, `antt lsp`, when an `.antt` file is opened. Highlighting and snippets work without it."
+        },
+        "rattle.anttPath": {
+          "type": "string",
+          "default": "antt",
+          "scope": "machine-overridable",
+          "markdownDescription": "The `antt` executable: a name to look up on `PATH`, or a path. `~` stands for your home folder, and a relative path starts at the first workspace folder."
+        },
+        "rattle.symbolInput": {
+          "type": "boolean",
+          "default": true,
+          "scope": "window",
+          "markdownDescription": "Type `\\to` for `→`, and show on hover how a symbol is typed."
+        }
+      }
+    },
+    "commands": [
+      {
+        "command": "pitviper.showGoals",
+        "title": "Show Goals",
+        "category": "Rattle",
+        "icon": "$(checklist)"
+      },
+      {
+        "command": "pitviper.setUpAntt",
+        "title": "Set Up AnTT",
+        "category": "Rattle"
+      },
+      {
+        "command": "pitviper.restartServer",
+        "title": "Restart Language Server",
+        "category": "Rattle"
+      },
+      {
+        "command": "pitviper.showOutput",
+        "title": "Show Output",
+        "category": "Rattle"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "pitviper.showGoals",
+          "when": "resourceLangId == antt",
+          "group": "navigation"
+        }
+      ]
+    },
+    "taskDefinitions": [
+      {
+        "type": "pitviper.setup"
+      }
+    ],
+    "walkthroughs": [
+      {
+        "id": "start",
+        "title": "Get started with Pitviper",
+        "description": "Rattle and AnTT in VS Code. An unofficial, community extension.",
+        "steps": [
+          {
+            "id": "symbols",
+            "title": "Type symbols by name",
+            "description": "AnTT has no plain spelling for symbols such as → and λ. Type a backslash and a name: `\\to`, `\\lam`, `\\==`. Hover over a symbol to see how it is typed.\n[Open an empty AnTT file](command:pitviper.newScratch)",
+            "media": {
+              "markdown": "resources/walkthrough/symbols.md"
+            },
+            "completionEvents": [
+              "onCommand:pitviper.newScratch"
+            ]
+          },
+          {
+            "id": "contracts",
+            "title": "Read contracts on hover",
+            "description": "In a `.rt` file, hover over a call to see what the function requires and ensures. No compiler is needed.",
+            "media": {
+              "markdown": "resources/walkthrough/contracts.md"
+            }
+          },
+          {
+            "id": "setup",
+            "title": "Set up AnTT",
+            "description": "Errors, types and goals come from AnTT itself. This builds it from source, in a terminal that you can watch.\n[Set Up AnTT](command:pitviper.setUpAntt)",
+            "media": {
+              "markdown": "resources/walkthrough/setup.md"
+            },
+            "completionEvents": [
+              "onCommand:pitviper.setUpAntt"
+            ]
+          },
+          {
+            "id": "goals",
+            "title": "See what is left to prove",
+            "description": "Put `?` where a proof is missing, and the goals panel shows what you have and what you need.\n[Show Goals](command:pitviper.showGoals)",
+            "media": {
+              "markdown": "resources/walkthrough/goals.md"
+            },
+            "completionEvents": [
+              "onCommand:pitviper.showGoals"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "scripts": {
+    "grammars": "node scripts/build-grammars.mjs",
+    "typecheck": "tsc --noEmit",
+    "bundle": "node scripts/bundle.mjs",
+    "build": "npm run typecheck && npm run bundle",
+    "watch": "node scripts/bundle.mjs --watch",
+    "test": "npm run test:unit && npm run test:integration",
+    "test:unit": "node scripts/build-grammars.mjs --check && node scripts/bundle.mjs --tests && node --test out/unit.test.js",
+    "test:integration": "npm run bundle && node scripts/bundle.mjs --tests && node out/runIntegration.js",
+    "sweep": "node scripts/bundle.mjs --tests && node out/sweep.js",
+    "vscode:prepublish": "npm run build && node scripts/build-grammars.mjs --check",
+    "package": "vsce package --allow-missing-repository"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/vscode": "1.91.0",
+    "@vscode/test-electron": "^2.5.2",
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.1.2",
+    "vscode-languageclient": "^12.0.0",
+    "vscode-oniguruma": "^2.0.1",
+    "vscode-textmate": "^9.4.1"
+  },
+  "icon": "images/icon.png",
+  "galleryBanner": {
+    "color": "#101a16",
+    "theme": "dark"
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "comments": {
+    "lineComment": "--",
+    "blockComment": ["{-", "-}"]
+  },
+  "brackets": [
+    ["{", "}"],
+    ["[", "]"],
+    ["(", ")"],
+    ["⦃", "⦄"]
+  ],
+  "autoClosingPairs": [
+    { "open": "{", "close": "}" },
+    { "open": "[", "close": "]" },
+    { "open": "(", "close": ")" },
+    { "open": "⦃", "close": "⦄" },
+    { "open": "«", "close": "»" },
+    { "open": "{-", "close": "-}", "notIn": ["string"] },
+    { "open": "\"", "close": "\"", "notIn": ["string", "comment"] }
+  ],
+  "autoCloseBefore": ";.,=}])⦄ \n\t",
+  "surroundingPairs": [
+    ["{", "}"],
+    ["[", "]"],
+    ["(", ")"],
+    ["⦃", "⦄"],
+    ["«", "»"],
+    ["\"", "\""]
+  ],
+  "wordPattern": "[^\\s\"(),.;@{}«»⦃⦄]+",
+  "folding": {
+    "offSide": true
+  },
+  "indentationRules": {
+    "increaseIndentPattern": "^(?!\\s*--)(?!\\s*(?:pub\\s+)?mod\\s+(?!_\\s)).*(?:(?:^|\\s)(?:where|mutual|do|=)|[\\[{(⦃])\\s*$",
+    "decreaseIndentPattern": "^\\s*[\\]})⦄]"
+  },
+  "onEnterRules": []
+}

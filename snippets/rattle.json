@@ -1,0 +1,137 @@
+{
+  "Function with requires and ensures": {
+    "prefix": "fnc",
+    "description": "A function with a contract",
+    "body": [
+      "pub fn ${1:name}(${2:n: u8}) -> ${3:u8}",
+      "    requires { ${4:n < 100} }",
+      "    ensures { ${5:result ≡ n + 1} }",
+      "{",
+      "    $0",
+      "}"
+    ]
+  },
+  "Total function": {
+    "prefix": "fnt",
+    "description": "A function that never panics and always ends, with an ensures clause",
+    "body": [
+      "#[total]",
+      "pub fn ${1:name}(${2:n: u8}) -> ${3:u8}",
+      "    ensures { ${4:result ≡ n} }",
+      "{",
+      "    $0",
+      "}"
+    ]
+  },
+  "Requires clause": {
+    "prefix": "requires",
+    "description": "What a caller has to prove",
+    "body": "requires { ${1:P} }"
+  },
+  "Named requires clause": {
+    "prefix": "requiresn",
+    "description": "A requires clause with a name",
+    "body": "requires ${1:name} { ${2:P} }"
+  },
+  "Ensures clause": {
+    "prefix": "ensures",
+    "description": "What holds if the function returns",
+    "body": "ensures { ${1:Q} }"
+  },
+  "Named ensures clause": {
+    "prefix": "ensuresn",
+    "description": "An ensures clause with a name",
+    "body": "ensures ${1:name} { ${2:Q} }"
+  },
+  "Ghost parameter": {
+    "prefix": "ghostp",
+    "description": "A parameter that only clauses see",
+    "body": "ghost ${1:limit}: { ${2:ℕ} }"
+  },
+  "Ghost import": {
+    "prefix": "ghostuse",
+    "description": "Bring AnTT names into this file's clauses",
+    "body": "ghost { from ${1:Rattle.CRATE.specs} use ${2:name} };"
+  },
+  "Total if": {
+    "prefix": "total_if",
+    "description": "The function ends if this holds",
+    "body": "total_if { ${1:forever ≡ false} }"
+  },
+  "Panics only if": {
+    "prefix": "panics_only_if",
+    "description": "If the function panics, this holds",
+    "body": "panics_only_if { ${1:⊥} }"
+  },
+  "IO clauses": {
+    "prefix": "ensuresio",
+    "description": "Clauses on a function's system calls",
+    "body": [
+      "requires io { ${1:io.old ≡ []} }",
+      "ensures io { ${2:length io.new ≡ 1} }"
+    ]
+  },
+  "Prove a fact": {
+    "prefix": "prove",
+    "description": "State a fact once, for later goals to use",
+    "body": "prove! { ${1:P} };"
+  },
+  "Closure with a contract": {
+    "prefix": "closurec",
+    "description": "A closure with its own clauses",
+    "body": [
+      "let ${1:next} = |${2:n: u8}| -> ${3:u8}",
+      "    requires { ${4:n < 9} }",
+      "    ensures { ${5:result ≡ n + 1} }",
+      "{ ${0:n + 1} };"
+    ]
+  },
+  "Struct with an invariant": {
+    "prefix": "structinv",
+    "description": "A type whose ghost field states its invariant",
+    "body": [
+      "#[derive(Drop)]",
+      "pub struct ${1:Name} {",
+      "    ${2:n}: ${3:u8},",
+      "    ghost ${4:invariant}: { ${5:n % 2 ≡ 0} },",
+      "}"
+    ]
+  },
+  "Model": {
+    "prefix": "implmodel",
+    "description": "What clauses see of a type. It needs `use std::marker::Model;`",
+    "body": [
+      "impl Model for ${1:Name} {",
+      "    ghost Value = { ${2:ℕ} };",
+      "    ghost $1 = { λ ${3:n}. ${4:n} };",
+      "}"
+    ]
+  },
+  "Trait with a ghost member": {
+    "prefix": "traitghost",
+    "description": "A trait whose contract names something that each impl defines",
+    "body": [
+      "pub trait ${1:Score} {",
+      "    ghost ${2:value}: { ${3:Self → ℕ} };",
+      "",
+      "    fn ${4:score}(&self) -> ${5:u8}",
+      "        ensures { ${6:result ≡ value self.now} };",
+      "}"
+    ]
+  },
+  "Unconfined main": {
+    "prefix": "mainio",
+    "description": "A main that may do any IO, and so promises nothing",
+    "body": [
+      "#[unconfined]",
+      "fn main() {",
+      "    $0",
+      "}"
+    ]
+  },
+  "Supported targets": {
+    "prefix": "targets",
+    "description": "For the crate's root. Without it, goals also have to hold for a 32-bit usize",
+    "body": "#![targets(\"x86_64-linux\")]"
+  }
+}
