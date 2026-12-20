@@ -1,0 +1,62 @@
+# Builds AnTT from Anthropic's public repository and publishes it as a release here, so that
+# "Rattle: Set Up AnTT" can download it. Run it by hand: Actions, "Build AnTT", "Run workflow".
+name: Build AnTT
+
+on: workflow_dispatch
+
+permissions: {}
+
+jobs:
+  build:
+    # An old one on purpose: what is built here also runs on newer systems.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 180
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build
+        run: JOBS=$(nproc) bash resources/setup-antt.sh "$RUNNER_TEMP/pitviper"
+      - name: Package
+        run: bash scripts/package-antt.sh "$RUNNER_TEMP/pitviper/rattle" out
+      - name: Check the tutorial with the package
+        run: bash scripts/try-antt.sh out/*.tar.gz
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: antt
+          path: out
+          if-no-files-found: error
+
+  # Apart from the build, which runs other people's code and so gets no right to write.
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: antt
+          path: out
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: out/*.tar.gz
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          archive=$(basename out/*.tar.gz)
+          tag=${archive%-linux-x64.tar.gz}
+          cat > notes.md <<END
+          AnTT for x86-64 Linux, built by [this run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) from the unchanged source of [anthropics/rattle](https://github.com/anthropics/rattle). Pitviper's "Rattle: Set Up AnTT" downloads it.
+
+          This is an unofficial build. Anthropic did not make it, and does not support it. AnTT is Copyright 2026 Anthropic PBC, under the Apache License 2.0. The archive holds its license, its notices and the licenses of the works it builds on.
+
+          To see that the file came from that run: \`gh attestation verify $archive --repo $GITHUB_REPOSITORY\`
+          END
+          gh release create "$tag" out/* --target "$GITHUB_SHA" --latest=false --title "AnTT ${tag#antt-}, unofficial build" --notes-file notes.md

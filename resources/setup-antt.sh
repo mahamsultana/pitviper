@@ -45,7 +45,7 @@ say 'Building antt. This takes 15 to 30 minutes.'
 cd rattle/antt
 # With every core at work, the rest of the computer comes to a halt.
 cores=$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)
-jobs=$((cores > 2 ? cores / 2 : 1))
+jobs=${JOBS:-$((cores > 2 ? cores / 2 : 1))}
 nice -n 15 cargo build --release --locked --jobs "$jobs" -p antt
 
 say "Done: $PWD/target/release/antt"

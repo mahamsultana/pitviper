@@ -1,0 +1,62 @@
+-- Your first proofs in AnTT. Six small ones, and no knowledge of proof assistants is needed.
+--
+-- A proof here is a program, and what it proves is its type. `?` is a hole: a part you still owe.
+-- 1. Put the cursor on a `?`. The panel beside this file shows what you have, and behind ⊢ what you need.
+--    You can leave what is marked "(not in scope)" alone. It is there only to read the rest.
+-- 2. Replace the `?` by your answer. The panel, the errors and the count in the status bar follow.
+-- 3. Go to the next hole with Alt+N (Control+Option+N on a Mac).
+--
+-- Symbols are typed by name: \to and a space gives →. Hover over a symbol to see its name.
+-- Stuck? The answers are at the end of this file.
+
+from std.Nat use suc, zero, ℕ, ◌+◌
+from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
+
+-- 1. Give back what you are given.
+-- "From an A, make an A." You have `a`, and you need an `A`. So write `a` in place of the `?`.
+identity : {A : Type 0} → A → A
+identity a = ?
+
+-- 2. Use a function.
+-- You have `f : A → B` and `a : A`, and you need a `B`. A function is applied with a space: `f a`.
+apply : {A B : Type 0} → (A → B) → A → B
+apply f a = ?
+
+-- 3. Let AnTT compute.
+-- ≡ means "equals". Both sides compute to 4, so there is nothing to argue: `refl` says "they are the same".
+two_and_two : 2 + 2 ≡ 4
+two_and_two = ?
+
+-- 4. Turn an equation around.
+-- You have `p : a ≡ b`, and you need `b ≡ a`. `sym p` is `p` read from right to left.
+turn : {A : Type 0} {a b : A} → a ≡ b → b ≡ a
+turn p = ?
+
+-- 5. Join two equations.
+-- From a to b, and from b to c. `p ∙ q` goes along `p` and then along `q`. Type ∙ as \. and a space.
+join : {A : Type 0} {a b c : A} → a ≡ b → b ≡ c → a ≡ c
+join p q = ?
+
+-- 6. A proof by induction.
+-- `n + 0` computes to `n`, but `0 + n` does not, because + looks at its right side. So this needs a proof.
+-- The first line is the case of zero. Both sides compute to zero, as in 3.
+-- The second line is the case of "one more than n". `zero_plus n` is the proof for n, which you may use.
+-- `ap suc` puts a `suc` on both sides of an equation: ap suc (zero_plus n).
+zero_plus : (n : ℕ) → 0 + n ≡ n
+zero_plus zero = ?
+zero_plus (suc n) = ?
+
+-- No holes and no errors left? Then AnTT has checked all six proofs. Well done.
+--
+-- To go on, read AnTT's primer: https://github.com/anthropics/rattle/blob/main/antt/docs/primer.md
+
+
+
+
+-- Answers
+-- 1. a
+-- 2. f a
+-- 3. refl
+-- 4. sym p
+-- 5. p ∙ q
+-- 6. refl, and then ap suc (zero_plus n)
