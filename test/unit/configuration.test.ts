@@ -112,7 +112,10 @@ test('the manifest names files that exist, and nothing it lacks', () => {
   assert.deepEqual(
     commands.map((it) => `${it.category}: ${it.title}`),
     [
+      'Rattle: Start Tutorial',
       'Rattle: Show Goals',
+      'Rattle: Go to Next Goal',
+      'Rattle: Go to Previous Goal',
       'Rattle: Set Up AnTT',
       'Rattle: Restart Language Server',
       'Rattle: Show Output',

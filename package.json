@@ -2,7 +2,7 @@
   "name": "pitviper",
   "displayName": "Pitviper for Rattle & AnTT",
   "description": "Unofficial support for the Rattle language and the AnTT proof assistant: type symbols by name, see goals beside your proof, read contracts on hover, with highlighting, snippets and a language client.",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "publisher": "MahamSultana",
   "license": "MIT",
   "repository": {
@@ -161,10 +161,25 @@
     },
     "commands": [
       {
+        "command": "pitviper.startTutorial",
+        "title": "Start Tutorial",
+        "category": "Rattle"
+      },
+      {
         "command": "pitviper.showGoals",
         "title": "Show Goals",
         "category": "Rattle",
         "icon": "$(checklist)"
+      },
+      {
+        "command": "pitviper.nextGoal",
+        "title": "Go to Next Goal",
+        "category": "Rattle"
+      },
+      {
+        "command": "pitviper.previousGoal",
+        "title": "Go to Previous Goal",
+        "category": "Rattle"
       },
       {
         "command": "pitviper.setUpAntt",
@@ -182,7 +197,31 @@
         "category": "Rattle"
       }
     ],
+    "keybindings": [
+      {
+        "command": "pitviper.nextGoal",
+        "key": "alt+n",
+        "mac": "ctrl+alt+n",
+        "when": "editorTextFocus && editorLangId == antt"
+      },
+      {
+        "command": "pitviper.previousGoal",
+        "key": "alt+p",
+        "mac": "ctrl+alt+p",
+        "when": "editorTextFocus && editorLangId == antt"
+      }
+    ],
     "menus": {
+      "commandPalette": [
+        {
+          "command": "pitviper.nextGoal",
+          "when": "editorLangId == antt"
+        },
+        {
+          "command": "pitviper.previousGoal",
+          "when": "editorLangId == antt"
+        }
+      ],
       "editor/title": [
         {
           "command": "pitviper.showGoals",
@@ -224,12 +263,23 @@
           {
             "id": "setup",
             "title": "Set up AnTT",
-            "description": "Errors, types and goals come from AnTT itself. This builds it from source, in a terminal that you can watch.\n[Set Up AnTT](command:pitviper.setUpAntt)",
+            "description": "Errors, types and goals come from AnTT itself. On x86-64 Linux, and on Windows through WSL, this downloads it in a minute. Elsewhere it builds it from source.\n[Set Up AnTT](command:pitviper.setUpAntt)",
             "media": {
               "markdown": "resources/walkthrough/setup.md"
             },
             "completionEvents": [
               "onCommand:pitviper.setUpAntt"
+            ]
+          },
+          {
+            "id": "tutorial",
+            "title": "Prove six small things",
+            "description": "A file with holes to fill in, from \"give back what you are given\" to a proof by induction. You need to know nothing about proof assistants.\n[Start Tutorial](command:pitviper.startTutorial)",
+            "media": {
+              "markdown": "resources/walkthrough/tutorial.md"
+            },
+            "completionEvents": [
+              "onCommand:pitviper.startTutorial"
             ]
           },
           {

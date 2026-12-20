@@ -1,16 +1,21 @@
 import * as vscode from 'vscode';
+import type { Release } from './antt';
 import { GoalsPanel, type GoalsState } from './goals';
 import { registerOutline } from './outline';
 import { AnttServer, type Status } from './server';
-import { buildAntt, setUpAntt } from './setup';
+import { buildAntt, downloadAntt, setUpAntt } from './setup';
 import { registerSymbolInput } from './symbolInput';
+import { startTutorial } from './tutorial';
 
 /** What the integration tests see. It is no interface for other extensions. */
 export interface TestApi {
   readonly status: () => Status;
   readonly messages: () => readonly string[];
   readonly goals: () => GoalsState;
+  readonly goalCount: () => string | undefined;
   readonly buildAntt: () => Promise<boolean>;
+  readonly downloadAntt: (release?: Release, folder?: string) => Promise<boolean>;
+  readonly startTutorial: (folder: string) => Promise<void>;
 }
 
 let server: AnttServer | undefined;
@@ -38,6 +43,9 @@ export function activate(context: vscode.ExtensionContext): TestApi {
     vscode.commands.registerCommand('pitviper.restartServer', () => antt.restart(true)),
     vscode.commands.registerCommand('pitviper.showOutput', () => output.show()),
     vscode.commands.registerCommand('pitviper.showGoals', () => goals.show()),
+    vscode.commands.registerCommand('pitviper.nextGoal', () => goals.go('next')),
+    vscode.commands.registerCommand('pitviper.previousGoal', () => goals.go('previous')),
+    vscode.commands.registerCommand('pitviper.startTutorial', () => startTutorial(context, antt, goals)),
     vscode.commands.registerCommand('pitviper.newScratch', async () => {
       const content = '-- Type \\to and a space, \\lam and a space, or \\== and a space.\n\n';
       const document = await vscode.workspace.openTextDocument({ language: 'antt', content });
@@ -61,7 +69,10 @@ export function activate(context: vscode.ExtensionContext): TestApi {
     status: () => antt.status,
     messages: () => antt.messages,
     goals: () => goals.state(),
+    goalCount: () => goals.countText(),
     buildAntt: () => buildAntt(context),
+    downloadAntt,
+    startTutorial: (folder) => startTutorial(context, antt, goals, folder),
   };
 }
 

@@ -35,6 +35,7 @@ if (process.argv.includes('--tests')) {
       'unit.test': 'test/unit/index.ts',
       integration: 'test/integration/suite.ts',
       real: 'test/integration/real.ts',
+      tutorial: 'test/integration/tutorial.ts',
       runIntegration: 'test/integration/run.ts',
       sweep: 'test/support/sweep.ts',
     },

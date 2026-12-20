@@ -62,3 +62,11 @@ Editing:
 `test/support/referenceLexer.ts` is a second lexer, written from the same sources but sharing no code with the grammars. `npm test` holds the grammars against it on every token of `samples/`.
 
 `npm run sweep -- FOLDER` does that for a whole folder. We ran it on 28,910 `.rt` and `.antt` files of the repository, some 28 million tokens. One token differed, and one file left rules open at its end. Both are in upstream's tests of invalid programs (`contract_words.rt` and `unread_text.rt`).
+
+## The download of AnTT, and the tutorial
+
+- `.github/workflows/antt.yml` is run by hand. It builds AnTT with `resources/setup-antt.sh`, packs it with `scripts/package-antt.sh` and tries it on the tutorial with `scripts/try-antt.sh`. A job of its own then publishes it as a release, since the build runs other people's code and gets no right to write.
+- `RELEASE` in `src/antt.ts` has the archive's SHA-256, so the extension takes only the file that was there when it was pinned. For a newer Rattle: change `commit` in `setup-antt.sh`, push, run the workflow, and put the new name and hash in `RELEASE`. A unit test compares the two.
+- The package has AnTT's whole `lib`, with links followed, its license and notices, and the licenses of `third_party` and of every crate that cargo downloaded for the build.
+- `out/tutorial.js` goes from the download to the finished tutorial in a real VS Code on Linux. It isn't part of `npm test`.
+- `0 + n ≡ n` needs a proof in the tutorial and `n + 0 ≡ n` doesn't, since AnTT's `+` goes by its right side.

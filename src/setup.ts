@@ -1,14 +1,20 @@
-// "Set Up AnTT": builds `antt` from Rattle's repository in a terminal that the user sees, after
-// saying what it will do, and then points rattle.anttPath at it.
+// "Set Up AnTT": downloads a built `antt`, or builds it from Rattle's repository in a terminal that
+// the user sees. It says first what it will do, and then points rattle.anttPath at the result.
 import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
+import { downloadedAntt, installAntt, RELEASE, type Release } from './antt';
 
-const FOLDER = '.pitviper';
+export const FOLDER = '.pitviper';
 const REPOSITORY = 'https://github.com/anthropics/rattle';
 const TASK = 'pitviper.setup';
 const WSL = 'ms-vscode-remote.remote-wsl';
+const DOWNLOAD = 'Download AnTT';
+const BUILD = 'Build From Source';
+
+/** The system that the download is for. */
+const canDownload = process.platform === 'linux' && process.arch === 'x64';
 
 export const builtAntt = (home: string): string =>
   path.join(home, FOLDER, 'rattle', 'antt', 'target', 'release', 'antt');
@@ -22,21 +28,65 @@ export async function setUpAntt(context: vscode.ExtensionContext): Promise<void>
     void vscode.window.showWarningMessage('Trust this workspace first. Setting up AnTT runs programs.');
     return;
   }
-  const built = builtAntt(homedir());
-  if (existsSync(built)) {
+  const there = [downloadedAntt(path.join(homedir(), FOLDER)), builtAntt(homedir())].find((it) => existsSync(it));
+  if (there !== undefined) {
     const use = 'Use It';
-    const again = 'Build Again';
-    const choice = await vscode.window.showInformationMessage(`AnTT is already built at ${built}.`, use, again);
+    const again = 'Set Up Again';
+    const choice = await vscode.window.showInformationMessage(`AnTT is already at ${there}.`, use, again);
     if (choice === use) {
-      await useAntt(built);
+      await useAntt(there);
+      sayReady();
     }
     if (choice !== again) {
       return;
     }
-  } else if (!(await agrees())) {
-    return;
   }
-  await buildAntt(context);
+  const way = await askHow();
+  if (way === DOWNLOAD) {
+    await downloadAntt();
+  } else if (way === BUILD) {
+    await buildAntt(context);
+  }
+}
+
+/** Downloads AnTT and uses it. It says whether that went well. */
+export async function downloadAntt(
+  release: Release = RELEASE,
+  folder = path.join(homedir(), FOLDER),
+): Promise<boolean> {
+  const stop = new AbortController();
+  try {
+    const antt = await vscode.window.withProgress(
+      { location: vscode.ProgressLocation.Notification, title: 'Downloading AnTT', cancellable: true },
+      async (progress, token) => {
+        token.onCancellationRequested(() => stop.abort());
+        let shown = 0;
+        return installAntt(
+          release,
+          folder,
+          (bytes, total) => {
+            const percent = total ? Math.floor((100 * bytes) / total) : 0;
+            if (percent > shown) {
+              const message = percent < 100 ? `${percent}%` : 'unpacking';
+              progress.report({ increment: percent - shown, message });
+              shown = percent;
+            }
+          },
+          stop.signal,
+        );
+      },
+    );
+    await useAntt(antt);
+    sayReady();
+    return true;
+  } catch (error) {
+    if (!stop.signal.aborted) {
+      const reason = error instanceof Error ? error.message : String(error);
+      const cause = error instanceof Error && error.cause instanceof Error ? ` (${error.cause.message})` : '';
+      void vscode.window.showErrorMessage(`AnTT was not downloaded: ${reason}${cause}. You can run "Rattle: Set Up AnTT" again.`);
+    }
+    return false;
+  }
 }
 
 /** Runs the script in a terminal, and uses what it built. It says whether that went well. */
@@ -54,7 +104,7 @@ export async function buildAntt(context: vscode.ExtensionContext): Promise<boole
   const code = await runTask(task);
   if (code === 0 && existsSync(built)) {
     await useAntt(built);
-    void vscode.window.showInformationMessage('AnTT is ready. Open an .antt file to use it.');
+    sayReady();
     return true;
   }
   void vscode.window.showErrorMessage('AnTT was not built. The terminal says why. You can run the command again.');
@@ -82,23 +132,40 @@ function runTask(task: vscode.Task): Promise<number | undefined> {
   });
 }
 
-async function agrees(): Promise<boolean> {
-  const build = 'Build AnTT';
-  const platform =
-    process.platform === 'linux' && process.arch === 'x64'
-      ? ''
-      : "\n\nAnTT's authors have tested it on x86-64 Linux only. On this system the build may fail.";
-  const detail =
-    `This downloads ${REPOSITORY} and builds it in ~/${FOLDER}. If rustup is missing, Rust is installed in that folder too, and nowhere else.\n\n` +
-    'It takes 15 to 30 minutes, 9 GB of memory and 3 GB of disk space. You need git, curl and a C compiler. ' +
-    `To undo it, delete ~/${FOLDER}.${platform}`;
-  return (await vscode.window.showInformationMessage('Build AnTT from source?', { modal: true, detail }, build)) === build;
+async function askHow(): Promise<string | undefined> {
+  const building =
+    `${canDownload ? 'Or build it yourself. That' : 'This'} downloads ${REPOSITORY} and builds it in ~/${FOLDER}, which takes ` +
+    '15 to 30 minutes, 9 GB of memory and 3 GB of disk space. You need git, curl and a C compiler. ' +
+    'If rustup is missing, Rust is installed in that folder too, and nowhere else.';
+  const detail = canDownload
+    ? `The download is about 24 MB. It was built from Anthropic's public source on GitHub's servers, and Pitviper checks that the file is the one published there. It is no official build. It goes into ~/${FOLDER}.\n\n${building}`
+    : `${building}\n\nAnTT's authors have tested it on x86-64 Linux only. On this system the build may fail.`;
+  return vscode.window.showInformationMessage(
+    'Set up AnTT?',
+    { modal: true, detail: `${detail}\n\nTo undo it, delete ~/${FOLDER}.` },
+    ...(canDownload ? [DOWNLOAD] : []),
+    BUILD,
+  );
 }
 
 async function useAntt(file: string): Promise<void> {
-  await vscode.workspace
-    .getConfiguration('rattle')
-    .update('anttPath', file, vscode.ConfigurationTarget.Global);
+  const settings = vscode.workspace.getConfiguration('rattle');
+  if (settings.get('anttPath') === file) {
+    // Nothing changes, so nothing would start the new one.
+    await vscode.commands.executeCommand('pitviper.restartServer');
+  } else {
+    await settings.update('anttPath', file, vscode.ConfigurationTarget.Global);
+  }
+}
+
+/** Doesn't wait for the answer, which may never come. */
+function sayReady(): void {
+  const start = 'Start Tutorial';
+  void vscode.window.showInformationMessage('AnTT is ready. New to it? Try six small proofs.', start).then((choice) => {
+    if (choice === start) {
+      void vscode.commands.executeCommand('pitviper.startTutorial');
+    }
+  });
 }
 
 async function offerWsl(): Promise<void> {

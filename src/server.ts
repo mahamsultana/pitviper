@@ -50,6 +50,7 @@ export class AnttServer implements vscode.Disposable {
   private current: Status = 'stopped';
   /** The failures that the user has been told of, so that none is told twice. */
   private readonly told = new Set<string>();
+  private readonly checked = new Set<string>();
 
   /** Called after each change of the status. */
   onStatus: () => void = () => undefined;
@@ -66,6 +67,17 @@ export class AnttServer implements vscode.Disposable {
   private become(status: Status): void {
     this.current = status;
     this.onStatus();
+  }
+
+  /** The `antt` that the settings name, if it is there. */
+  executable(): string | undefined {
+    const found = this.find(vscode.workspace.getConfiguration('rattle').get<string>('anttPath', 'antt'));
+    return found.kind === 'found' ? found.file : undefined;
+  }
+
+  /** Whether this server has checked the file, so that no goals means that none are left. */
+  hasChecked(uri: vscode.Uri): boolean {
+    return this.current === 'running' && this.checked.has(uri.toString());
   }
 
   /** Starts the server if it should run and doesn't. A failed one waits for a restart. */
@@ -204,6 +216,12 @@ export class AnttServer implements vscode.Disposable {
       outputChannel: this.output,
       revealOutputChannelOn: RevealOutputChannelOn.Never,
       initializationFailedHandler: () => false,
+      middleware: {
+        handleDiagnostics: (uri, diagnostics, next) => {
+          this.checked.add(uri.toString());
+          next(uri, diagnostics);
+        },
+      },
       errorHandler: {
         error: () => ({ action: ErrorAction.Continue, handled: true }),
         closed: (): CloseHandlerResult => {
@@ -274,6 +292,7 @@ export class AnttServer implements vscode.Disposable {
     const { client, process: child } = this;
     this.client = undefined;
     this.process = undefined;
+    this.checked.clear();
     this.become('stopped');
     try {
       await client?.dispose(STOP_TIMEOUT_MS);

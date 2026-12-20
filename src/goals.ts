@@ -1,6 +1,8 @@
-// The goals panel: what is left to prove at the cursor, and the list of the file's goals. All of it
+// The goals panel: what is left to prove at the cursor, and the list of the file's goals. Also the count
+// in the status bar, and the commands that go from goal to goal. All of it
 // comes from `antt lsp`: the goals from its diagnostics, and what is in scope from its hover.
 import { randomBytes } from 'node:crypto';
+import * as path from 'node:path';
 import * as vscode from 'vscode';
 import type { AnttServer, Status } from './server';
 
@@ -30,11 +32,16 @@ export class GoalsPanel implements vscode.Disposable {
   private timer: NodeJS.Timeout | undefined;
   /** The scopes that the server gave for this version of the document, by position. */
   private scopes = { version: -1, uri: '', found: new Map<string, readonly string[]>() };
+  private readonly count = vscode.window.createStatusBarItem('pitviper.goals', vscode.StatusBarAlignment.Left);
   private readonly subscriptions: vscode.Disposable[];
 
   constructor(private readonly server: AnttServer) {
     this.document = anttDocument(vscode.window.activeTextEditor);
+    this.count.name = 'AnTT Goals';
+    this.count.command = 'pitviper.showGoals';
+    this.count.tooltip = 'Show the goals panel';
     this.subscriptions = [
+      this.count,
       vscode.window.onDidChangeActiveTextEditor((editor) => {
         // The panel itself, too, is no text editor. Then the last file stays.
         this.document = anttDocument(editor) ?? this.document;
@@ -87,13 +94,11 @@ export class GoalsPanel implements vscode.Disposable {
   state(): GoalsState {
     const { document } = this;
     const all = document ? vscode.languages.getDiagnostics(document.uri) : [];
-    const goals = all
-      .filter((it) => it.source === 'antt' && it.code === 'Goal')
-      .sort((a, b) => a.range.start.compareTo(b.range.start));
+    const goals = document ? this.found(document) : [];
     const editor = vscode.window.visibleTextEditors.find((it) => it.document === document);
     const line = editor?.selection.active.line;
     return {
-      file: document && vscode.workspace.asRelativePath(document.uri),
+      file: document && nameOf(document.uri),
       status: this.server.status,
       goals: goals.map(({ range, message }) => ({
         line: range.start.line,
@@ -112,8 +117,62 @@ export class GoalsPanel implements vscode.Disposable {
   /** Later, and once for changes that come together. */
   refresh(): void {
     clearTimeout(this.timer);
-    if (this.panel) {
-      this.timer = setTimeout(() => void this.update(), 50);
+    this.timer = setTimeout(() => {
+      this.updateCount();
+      if (this.panel) {
+        void this.update();
+      }
+    }, 50);
+  }
+
+  /** What the status bar says, or nothing while that isn't known. */
+  countText(): string | undefined {
+    const document = anttDocument(vscode.window.activeTextEditor);
+    if (!document || document !== this.document || !this.server.hasChecked(document.uri)) {
+      return undefined;
+    }
+    const { goals, errors } = this.state();
+    if (goals.length > 0) {
+      return `$(checklist) ${goals.length === 1 ? '1 goal' : `${goals.length} goals`} left`;
+    }
+    return errors === 0 ? '$(pass) No goals left' : `$(error) ${errors === 1 ? '1 error' : `${errors} errors`}`;
+  }
+
+  /** Selects the next hole after the cursor, or the one before it, so that typing fills it in. */
+  async go(way: 'next' | 'previous'): Promise<void> {
+    const editor = vscode.window.activeTextEditor;
+    if (!editor || !anttDocument(editor)) {
+      return;
+    }
+    const holes = this.found(editor.document).map((it) => it.range);
+    const from = editor.selection.start;
+    const hole =
+      way === 'next'
+        ? (holes.find((it) => it.start.isAfter(from)) ?? holes[0])
+        : (holes.findLast((it) => it.start.isBefore(from)) ?? holes.at(-1));
+    if (!hole) {
+      const isSure = this.server.hasChecked(editor.document.uri);
+      vscode.window.setStatusBarMessage(isSure ? 'No goals are left in this file.' : 'Goals come from AnTT, which has not checked this file.', 4000);
+      return;
+    }
+    editor.selection = new vscode.Selection(hole.start, hole.end);
+    editor.revealRange(hole, vscode.TextEditorRevealType.InCenterIfOutsideViewport);
+  }
+
+  private found(document: vscode.TextDocument): vscode.Diagnostic[] {
+    return vscode.languages
+      .getDiagnostics(document.uri)
+      .filter((it) => it.source === 'antt' && it.code === 'Goal')
+      .sort((a, b) => a.range.start.compareTo(b.range.start));
+  }
+
+  private updateCount(): void {
+    const text = this.countText();
+    if (text === undefined) {
+      this.count.hide();
+    } else {
+      this.count.text = text;
+      this.count.show();
     }
   }
 
@@ -164,6 +223,10 @@ export class GoalsPanel implements vscode.Disposable {
 }
 
 const key = (at: vscode.Position): string => `${at.line}:${at.character}`;
+
+/** Its path in the workspace, or else its name alone. */
+const nameOf = (uri: vscode.Uri): string =>
+  vscode.workspace.getWorkspaceFolder(uri) ? vscode.workspace.asRelativePath(uri) : path.basename(uri.path);
 
 function anttDocument(editor: vscode.TextEditor | undefined): vscode.TextDocument | undefined {
   return editor?.document.languageId === 'antt' ? editor.document : undefined;

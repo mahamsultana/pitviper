@@ -1,5 +1,6 @@
 import './antt.test';
 import './configuration.test';
+import './install.test';
 import './rattle.test';
 import './resolveAntt.test';
 import './samples.test';

@@ -30,6 +30,13 @@ async function until<T>(what: string, look: () => T | Promise<T>, ms = 15_000): 
 const open = (name: string): Thenable<vscode.TextEditor> =>
   vscode.window.showTextDocument(vscode.Uri.file(path.join(folder, name)));
 
+async function openFile(name: string, content: string): Promise<vscode.TextEditor> {
+  writeFileSync(path.join(folder, name), content);
+  const editor = await open(name);
+  await vscode.commands.executeCommand('workbench.action.focusActiveEditorGroup');
+  return editor;
+}
+
 /** A new document in an editor that has the focus, which a view of VS Code's may have taken. */
 async function openNew(language: string, content: string): Promise<vscode.TextEditor> {
   const editor = await vscode.window.showTextDocument(
@@ -335,6 +342,39 @@ test('the goals panel follows the cursor', async () => {
   assert.deepEqual(api.goals().goals[0]?.scope, ['n : ℕ', 'h : n ≡ n']);
   editor.selection = new vscode.Selection(0, 0, 0, 0);
   await until('no goal at the cursor', () => api.goals().here.length === 0);
+});
+
+test('the goal commands go round, and the status bar counts', async () => {
+  const editor = await openFile('Three.antt', 'a = ?\nb = f ?\nc = ?\n');
+  await until('it counts', () => api.goalCount() === '$(checklist) 3 goals left');
+  const go = async (way: string): Promise<string> => {
+    await vscode.commands.executeCommand(`pitviper.${way}Goal`);
+    const { start, end } = editor.selection;
+    return `${start.line}:${start.character}-${end.character}`;
+  };
+  // The cursor is before the first hole.
+  assert.equal(await go('next'), '0:4-5');
+  assert.equal(await go('next'), '1:6-7');
+  assert.equal(await go('next'), '2:4-5');
+  assert.equal(await go('next'), '0:4-5');
+  assert.equal(await go('previous'), '2:4-5');
+  assert.equal(await go('previous'), '1:6-7');
+  await vscode.commands.executeCommand('type', { text: 'x' });
+  await until('one fewer', () => api.goalCount() === '$(checklist) 2 goals left');
+  await replaceAll(editor, 'a = x\n');
+  await until('none', () => api.goalCount() === '$(pass) No goals left');
+  const before = editor.selection;
+  await vscode.commands.executeCommand('pitviper.nextGoal');
+  assert.ok(editor.selection.isEqual(before));
+  await open('chunks.rt');
+  assert.equal(api.goalCount(), undefined);
+});
+
+test('a download that fails changes nothing', async () => {
+  const before = vscode.workspace.getConfiguration('rattle').get('anttPath');
+  const release = { url: 'http://127.0.0.1:9/antt.tar.gz', sha256: '', name: 'antt' };
+  assert.equal(await api.downloadAntt(release, path.join(folder, 'home')), false);
+  assert.equal(vscode.workspace.getConfiguration('rattle').get('anttPath'), before);
 });
 
 export async function run(): Promise<void> {

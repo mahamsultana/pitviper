@@ -36,16 +36,26 @@ There are over 250 symbols. A list opens at the backslash, where Tab takes the m
 ## Works with `antt`, in `.antt` files
 
 - **The goals panel.** Put `?` where a proof is missing, and press the checklist button in the editor's title bar. The panel shows what is in scope and what is left to prove at the cursor, and lists the other goals in the file.
+- **From goal to goal.** Alt+N goes to the next hole and Alt+P to the one before it (Control+Option+N and P on a Mac), with the hole selected, so that you can type right over it. The status bar counts the goals that are left.
 - Errors and warnings as you type
 - Types on hover, and go to definition, also into the standard library
 - Format document
 - Colors that know what each name stands for
 
-Run **Rattle: Set Up AnTT** to get `antt`. It says what it will do, and then builds it in a terminal that you can watch.
+## Your first proof in two minutes
 
-- **Linux:** it takes 15 to 30 minutes, 9 GB of memory and 3 GB of disk space. Everything goes in `~/.pitviper`, so delete that folder to undo it. You need git, curl and a C compiler.
-- **Windows:** AnTT runs in WSL. Open your folder in a WSL window, install this extension there, and run the command in it.
-- **macOS:** AnTT's authors have tested it on x86-64 Linux only, so the build may fail.
+1. Run **Rattle: Set Up AnTT** from the Command Palette (Ctrl+Shift+P). It says what it will do before it does it.
+2. Run **Rattle: Start Tutorial**. It opens six small proofs with holes to fill in, from "give back what you are given" to a proof by induction. You need to know nothing about proof assistants.
+
+![The tutorial, with the goal at the cursor beside it and the count in the status bar](images/tutorial.png)
+
+How AnTT gets onto your computer depends on the system:
+
+- **Linux (x86-64):** it is downloaded, about 24 MB. The file was built from Anthropic's unchanged source by [a public workflow](https://github.com/mahamsultana/pitviper/blob/main/.github/workflows/antt.yml) on GitHub's servers, and the extension checks that it is the one published there. It is no official build. You can also choose to build it yourself.
+- **Windows:** AnTT runs in WSL. Open your folder in a WSL window, install this extension there, and run the command in it. It then downloads the same file.
+- **macOS and others:** it is built from source in a terminal that you can watch. It takes 15 to 30 minutes, 9 GB of memory and 3 GB of disk space, and needs git, curl and a C compiler. AnTT's authors have tested it on x86-64 Linux only, so the build may fail.
+
+Everything goes in `~/.pitviper`, so delete that folder to undo it. The tutorial is in `~/pitviper-tutorial`.
 
 If you have an `antt` already, put it on your `PATH` or set `rattle.anttPath`. In a WSL or SSH window, use the **Remote** tab of the settings, since VS Code ignores this setting in your local ones there.
 
@@ -67,7 +77,7 @@ To build it from source you need Node.js 22 or newer:
 ```sh
 npm ci
 npm run package
-code --install-extension pitviper-0.1.1.vsix
+code --install-extension pitviper-0.2.0.vsix
 ```
 
 For a WSL window, run the last command in a WSL terminal.
@@ -86,8 +96,10 @@ Found a problem? [Open an issue](https://github.com/mahamsultana/pitviper/issues
 
 | Command | What it does |
 |---|---|
+| Rattle: Start Tutorial | Opens six small proofs to fill in. |
 | Rattle: Show Goals | Opens the goals panel. |
-| Rattle: Set Up AnTT | Builds `antt`, and sets `rattle.anttPath` to it. |
+| Rattle: Go to Next Goal, Go to Previous Goal | Selects the next hole, or the one before it. |
+| Rattle: Set Up AnTT | Downloads or builds `antt`, and sets `rattle.anttPath` to it. |
 | Rattle: Restart Language Server | Starts `antt lsp` again, for instance after you rebuilt it. |
 | Rattle: Show Output | Shows the log of the client and the server. |
 
