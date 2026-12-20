@@ -4,7 +4,7 @@ Write [Rattle](https://github.com/anthropics/rattle) (`.rt`), a Rust-like langua
 
 **This is an unofficial community extension. It is not made by, affiliated with or endorsed by Anthropic, and it is not a fork of Rattle.** Rattle is a research preview that its authors do not maintain and do not take contributions to. Please don't report problems with this extension there.
 
-<!-- TODO once package.json has a `repository`: show images/goals.png here, an AnTT proof with its goal in the panel beside it. -->
+![An AnTT proof, with what is in scope and what is left to prove in a panel beside it](images/goals.png)
 
 ## Works at once, on every system
 
@@ -12,17 +12,19 @@ You need nothing but the extension for these.
 
 **Type symbols by name.** AnTT has no plain spelling for `→`, `λ` or `≡`. Type a backslash and a name, and go on:
 
+![Names such as \to turn into symbols while a proof is typed](images/symbols.gif)
+
 | Type | Get | Type | Get | Type | Get |
 |---|---|---|---|---|---|
 | `\to` | → | `\nat` | ℕ | `\_1` | ₁ |
 | `\lam` | λ | `\::` | ∷ | `\alpha` | α |
 | `\==` | ≡ | `\times` | × | `\inst` | ⦃ ⦄ |
 
-There are over 250 symbols. A list opens at the backslash, and hovering over a symbol tells you how to type it.
+There are over 250 symbols. A list opens at the backslash, where Tab takes the marked entry, and hovering over a symbol tells you how to type it.
 
 **Read contracts on hover.** Hover over a call in a `.rt` file to see what the function requires and ensures. You can also jump to its definition. No compiler has to be built.
 
-<!-- TODO likewise: images/contract.png, the contract of a function, shown over a call to it. -->
+![The contract of a function, shown over a call to it](images/contract.png)
 
 **And also**
 
@@ -56,17 +58,21 @@ If you have an `antt` already, put it on your `PATH` or set `rattle.anttPath`. I
 
 It was tested against `antt` built from Rattle's commit `3237c14` (17 December 2026), in WSL on x86-64.
 
-## Install from source
+## Install
 
-You need Node.js 22 or newer.
+Search for **Pitviper** in the Extensions view, or run `code --install-extension MahamSultana.pitviper`.
+
+To build it from source you need Node.js 22 or newer:
 
 ```sh
 npm ci
 npm run package
-code --install-extension pitviper-0.1.0.vsix
+code --install-extension pitviper-0.1.1.vsix
 ```
 
 For a WSL window, run the last command in a WSL terminal.
+
+Found a problem? [Open an issue](https://github.com/mahamsultana/pitviper/issues).
 
 ## Settings
 

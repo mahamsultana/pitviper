@@ -83,7 +83,7 @@ test('the manifest names files that exist, and nothing it lacks', () => {
     license: string;
     categories: string[];
     contributes: {
-      languages: { id: string; configuration: string }[];
+      languages: { id: string; configuration: string; icon: { light: string; dark: string } }[];
       grammars: { path: string; scopeName: string }[];
       snippets: { path: string }[];
       commands: { command: string; category: string; title: string }[];
@@ -93,7 +93,7 @@ test('the manifest names files that exist, and nothing it lacks', () => {
   }>('package.json');
   const { languages, grammars, snippets, commands, configuration, walkthroughs } = manifest.contributes;
   for (const file of [
-    ...languages.map((it) => it.configuration),
+    ...languages.flatMap((it) => [it.configuration, it.icon.light, it.icon.dark]),
     ...grammars.map((it) => it.path),
     ...snippets.map((it) => it.path),
     manifest.icon,

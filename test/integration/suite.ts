@@ -247,6 +247,12 @@ test('symbols are typed by name, slowly, fast and before a new line', async () =
   await until('the last symbol', () => /^λ x₁ ≡ α\r?\n$/.test(quick.document.getText()));
 });
 
+test('Enter makes a new line in AnTT, and takes no suggestion', async () => {
+  // Lines end in names such as `p` there, and a snippet may start with the same letter.
+  const { document } = await openNew('antt', '');
+  assert.equal(vscode.workspace.getConfiguration('editor', document).get('acceptSuggestionOnEnter'), 'off');
+});
+
 test('undo brings back the name that was typed', async () => {
   const { document } = await openNew('antt', '');
   await typeKeys('\\to ', 60);

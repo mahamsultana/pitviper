@@ -1,10 +1,18 @@
 {
   "name": "pitviper",
   "displayName": "Pitviper for Rattle & AnTT",
-  "description": "Unofficial support for the Rattle language and the AnTT proof assistant: highlighting, easy typing of symbols, a goals panel, contracts on hover, snippets and a client for `antt lsp`.",
-  "version": "0.1.0",
+  "description": "Unofficial support for the Rattle language and the AnTT proof assistant: type symbols by name, see goals beside your proof, read contracts on hover, with highlighting, snippets and a language client.",
+  "version": "0.1.1",
   "publisher": "MahamSultana",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mahamsultana/pitviper.git"
+  },
+  "homepage": "https://github.com/mahamsultana/pitviper#readme",
+  "bugs": {
+    "url": "https://github.com/mahamsultana/pitviper/issues"
+  },
   "engines": {
     "vscode": "^1.91.0"
   },
@@ -49,7 +57,11 @@
         "extensions": [
           ".rt"
         ],
-        "configuration": "./language-configuration/rattle.json"
+        "configuration": "./language-configuration/rattle.json",
+        "icon": {
+          "light": "./images/rattle-light.svg",
+          "dark": "./images/rattle-dark.svg"
+        }
       },
       {
         "id": "antt",
@@ -60,7 +72,11 @@
         "extensions": [
           ".antt"
         ],
-        "configuration": "./language-configuration/antt.json"
+        "configuration": "./language-configuration/antt.json",
+        "icon": {
+          "light": "./images/antt-light.svg",
+          "dark": "./images/antt-dark.svg"
+        }
       }
     ],
     "grammars": [
@@ -229,7 +245,12 @@
           }
         ]
       }
-    ]
+    ],
+    "configurationDefaults": {
+      "[antt]": {
+        "editor.acceptSuggestionOnEnter": "off"
+      }
+    }
   },
   "scripts": {
     "grammars": "node scripts/build-grammars.mjs",
@@ -242,7 +263,7 @@
     "test:integration": "npm run bundle && node scripts/bundle.mjs --tests && node out/runIntegration.js",
     "sweep": "node scripts/bundle.mjs --tests && node out/sweep.js",
     "vscode:prepublish": "npm run build && node scripts/build-grammars.mjs --check",
-    "package": "vsce package --allow-missing-repository"
+    "package": "vsce package"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",

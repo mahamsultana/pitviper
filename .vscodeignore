@@ -10,3 +10,4 @@
 !syntaxes/*.json
 !images/icon.png
 !resources/**
+!images/*.svg

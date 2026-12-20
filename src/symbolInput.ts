@@ -27,7 +27,7 @@ function complete(
   const range = new vscode.Range(position.translate(0, -typed.length), position);
   const item = (name: string, shown: string, text: string | vscode.SnippetString): vscode.CompletionItem => {
     const made = new vscode.CompletionItem(
-      { label: `\\${name}`, description: shown },
+      { label: `\\${name}`, detail: `   ${shown}` },
       vscode.CompletionItemKind.Text,
     );
     made.insertText = text;
